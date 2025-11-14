@@ -11,6 +11,7 @@ void applyAngle() {
   // Send applied angle to the controll app.
   Serial.print("A:");
   Serial.println(angle);
+  delay(10);
 }
 
 void handleMoveCommand(String cmd) {
@@ -26,18 +27,29 @@ void handleMoveCommand(String cmd) {
   }
 }
 
+int extractDegrees(String cmd) {
+  return cmd.substring(2).toInt();
+}
+
 void handleMoveOnceCommand(String cmd) {
-  if (cmd == "I1") {
-    if (angle < 180) angle += 1;
-  } else if (cmd == "D1") {
-    if (angle > 0) angle -= 1;
+  String command = cmd.substring(0, 2);
+  int degrees = extractDegrees(cmd);
+  if (command == "I:") {
+    angle += degrees;
+    if (angle > 180) angle = 180;
+  } else if (command == "D:") {
+    angle -= degrees;
+    if (angle < 0) angle = 0;
   }
   applyAngle();
 }
 
 void handleInitCommand(String cmd) {
   if (cmd.substring(0, 4) == "INIT") {
+    myservo.detach();
     // Substring from index 2 because the command pattern is 'INIT:66', where 66 is the angle to set the servo to.
+    moveDecreasing = false;
+    moveIncreasing = false;
     angle = cmd.substring(5).toInt();
     applyAngle();
     myservo.attach(servoPin);
@@ -46,6 +58,8 @@ void handleInitCommand(String cmd) {
 
 void handleMoveToCenterCommand(String cmd) {
   if (cmd == "T90") {
+    moveDecreasing = false;
+    moveIncreasing = false;
     bool needToIncrease = angle < 90;
     while (angle != 90) {
       if (needToIncrease) {
@@ -84,8 +98,7 @@ void moveServoIfActive() {
 }
 
 void setup() {
-  Serial.begin(115200);
-  Serial.println("READY");
+  Serial.begin(9600);
 }
 
 void loop() {
